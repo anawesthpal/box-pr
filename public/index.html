@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOX PR — CrossFit Personal Records Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Barlow Condensed & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Barlow Condensed', 'sans-serif'],
+                    },
+                    colors: {
+                        cf: {
+                            bg: '#0D0D0F',
+                            card: '#16161A',
+                            cardHover: '#1E1E24',
+                            border: '#27272F',
+                            pink: '#29E1CB',
+                            pinkHover: '#58ECE0',
+                            pinkGlow: 'rgba(41, 225, 203, 0.28)',
+                            silver: '#A1A1AA',
+                            metallic: '#E4E4E7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0D0D0F;
+            color: #F4F4F5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(41, 225, 203, 0.24); }
+            50% { box-shadow: 0 0 22px rgba(41, 225, 203, 0.48); }
+        }
+        .pr-glow {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-[#29E1CB] selection:text-[#0D0D0F] pb-24 md:pb-12">
+
+    <!-- ===================================================================== -->
+    <!-- HEADER / TOP BAR                                                      -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-cf-bg/90 backdrop-blur-md border-b border-cf-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#29E1CB] to-[#12A896] flex items-center justify-center shadow-lg shadow-[#29E1CB]/25">
+                    <i data-lucide="dumbbell" class="w-5 h-5 text-[#0D0D0F]"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-extrabold text-2xl tracking-wider uppercase leading-none text-white">
+                            BOX <span class="text-[#29E1CB]">PR</span>
+                        </h1>
+                        <span class="px-2 py-0.5 rounded-md bg-[#29E1CB]/15 border border-[#29E1CB]/40 text-[11px] font-bold tracking-wide text-[#29E1CB]">
+                            Ana Westhpal
+                        </span>
+                    </div>
+                    <p class="text-[10px] font-semibold tracking-widest uppercase text-cf-silver mt-0.5">CrossFit Tracker • Atleta</p>
+                </div>
+            </div>
+
+            <!-- Ações Rápidas -->
+            <div class="flex items-center gap-2">
+                <button onclick="openNewExerciseModal()" title="Cadastrar Novo Exercício" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-cf-card hover:bg-cf-cardHover border border-cf-border hover:border-[#29E1CB]/60 text-cf-metallic flex items-center gap-1.5 transition active:scale-95">
+                    <i data-lucide="list-plus" class="w-4 h-4 text-[#29E1CB]"></i>
+                    <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider">+ Exercício</span>
+                </button>
+                <button onclick="openCalcModal()" title="Calculadora de Porcentagens 1RM" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-cf-card hover:bg-cf-cardHover border border-cf-border text-cf-metallic flex items-center gap-1.5 transition active:scale-95">
+                    <i data-lucide="percent" class="w-4 h-4 text-[#29E1CB]"></i>
+                    <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider">Calc 1RM</span>
+                </button>
+                <button onclick="openSettingsModal()" title="Nuvem, Backup e Dados" class="p-2.5 rounded-xl bg-cf-card hover:bg-cf-cardHover border border-cf-border text-cf-metallic transition active:scale-95 flex items-center gap-1.5">
+                    <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Conectando à nuvem..."></span>
+                    <i data-lucide="cloud" class="w-5 h-5 text-cf-silver"></i>
+                </button>
+                <button onclick="openAddModal()" class="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-[#29E1CB]/25 transition active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.75]"></i>
+                    <span>Registrar PR</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT                                                          -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 space-y-6">
+
+        <!-- DASHBOARD: CARDS DE RESUMO E DESTAQUE -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Métricas Rápidas -->
+            <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+                <div class="bg-cf-card border border-cf-border rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-cf-silver">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Movimentos</span>
+                        <i data-lucide="trophy" class="w-4 h-4 text-cf-pink"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span id="stat-total-movements" class="font-display font-extrabold text-4xl text-white">0</span>
+                        <p class="text-xs text-cf-silver mt-0.5">exercícios registrados</p>
+                    </div>
+                </div>
+
+                <div class="bg-cf-card border border-cf-border rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-cf-silver">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Total de Logs</span>
+                        <i data-lucide="flame" class="w-4 h-4 text-cf-pink"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span id="stat-total-logs" class="font-display font-extrabold text-4xl text-white">0</span>
+                        <p class="text-xs text-cf-silver mt-0.5">marcas salvas no histórico</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card de Destaque: Último PR Conquistado -->
+            <div id="recent-pr-banner" onclick="openRecentPrDetail()" class="lg:col-span-7 bg-gradient-to-r from-[#29E1CB]/20 via-cf-card to-cf-card border border-[#29E1CB]/40 hover:border-[#29E1CB] rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer transition pr-glow">
+                <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#29E1CB] text-[#0D0D0F] text-[10px] font-extrabold uppercase tracking-wider">
+                            <i data-lucide="zap" class="w-3 h-3"></i> Último PR
+                        </span>
+                        <span id="recent-pr-date" class="text-xs text-cf-silver font-medium">--/--/----</span>
+                    </div>
+                    <h2 id="recent-pr-name" class="font-display font-extrabold text-2xl sm:text-3xl uppercase tracking-wide text-white truncate">
+                        Nenhum PR ainda
+                    </h2>
+                    <p id="recent-pr-sub" class="text-xs text-cf-silver truncate">
+                        Toque em "+ Registrar PR" para salvar sua primeira marca
+                    </p>
+                </div>
+                <div class="text-right shrink-0">
+                    <div id="recent-pr-value" class="font-display font-extrabold text-3xl sm:text-4xl text-[#29E1CB] leading-none">
+                        --
+                    </div>
+                    <span id="recent-pr-diff" class="inline-block mt-1 text-[11px] font-bold text-emerald-400">
+                        Novo recorde
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- BARRA DE BUSCA E FILTRO DE CATEGORIAS -->
+        <section class="space-y-3">
+            <div class="relative">
+                <i data-lucide="search" class="w-5 h-5 text-cf-silver absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Buscar exercício ou WOD (ex: Snatch, Back Squat, Fran, Murph, Black Panther)..."
+                    class="w-full bg-cf-card border border-cf-border focus:border-cf-pink rounded-2xl pl-12 pr-10 py-3.5 text-sm text-white placeholder-cf-silver/70 focus:outline-none transition"
+                >
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-cf-silver hover:text-white p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Tabs de Categorias com rolagem horizontal fluida no mobile -->
+            <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button data-cat="ALL" onclick="setCategory('ALL')" class="cat-tab active px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Todos
+                </button>
+                <button data-cat="BARBELL" onclick="setCategory('BARBELL')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Barbell
+                </button>
+                <button data-cat="GYMNASTIC" onclick="setCategory('GYMNASTIC')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Gymnastic
+                </button>
+                <button data-cat="WOD" onclick="setCategory('WOD')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    WODs & Cardio
+                </button>
+                <button data-cat="ENDURECE" onclick="setCategory('ENDURECE')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Endurece
+                </button>
+                <button data-cat="GIRLS" onclick="setCategory('GIRLS')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Girls
+                </button>
+                <button data-cat="HEROES" onclick="setCategory('HEROES')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Heroes
+                </button>
+                <button data-cat="OPEN" onclick="setCategory('OPEN')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Open
+                </button>
+                <button data-cat="BLACK_PANTHER" onclick="setCategory('BLACK_PANTHER')" class="cat-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition">
+                    Black Panther
+                </button>
+            </div>
+        </section>
+
+        <!-- GRID DE RECORDES PESSOAIS -->
+        <section>
+            <div class="flex items-center justify-between mb-3 gap-2">
+                <h3 id="grid-section-title" class="text-xs font-bold uppercase tracking-widest text-cf-silver">
+                    Seus Recordes Pessoais
+                </h3>
+                <div class="flex items-center gap-3">
+                    <span id="visible-count" class="text-xs font-semibold text-cf-silver">0 movimentos</span>
+                    <button onclick="openNewExerciseModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cf-card hover:bg-cf-cardHover border border-cf-border hover:border-cf-pink text-[11px] font-bold uppercase tracking-wider text-cf-pink transition active:scale-95">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Exercício
+                    </button>
+                </div>
+            </div>
+
+            <div id="records-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Cards injetados via JavaScript -->
+            </div>
+
+            <!-- Estado Vazio -->
+            <div id="empty-state" class="hidden bg-cf-card border border-cf-border rounded-3xl p-10 text-center space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-cf-bg border border-cf-border mx-auto flex items-center justify-center text-[#29E1CB]">
+                    <i data-lucide="trophy" class="w-7 h-7"></i>
+                </div>
+                <h4 class="font-display font-bold text-2xl uppercase text-white">Nenhum recorde encontrado</h4>
+                <p class="text-sm text-cf-silver max-w-md mx-auto">
+                    Não encontramos exercícios com esse filtro ou você ainda não cadastrou marcas nesta categoria.
+                </p>
+                <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                    <button onclick="openAddModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Novo PR
+                    </button>
+                    <button onclick="openNewExerciseModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cf-bg hover:bg-cf-cardHover border border-cf-border text-white font-bold text-xs uppercase tracking-wider transition">
+                        <i data-lucide="list-plus" class="w-4 h-4 text-[#29E1CB]"></i> Cadastrar Novo Exercício
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- BOTÃO FLUTUANTE (FAB) PARA MOBILE -->
+    <button onclick="openAddModal()" aria-label="Registrar Novo PR" class="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2 px-5 py-4 rounded-2xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-sm uppercase tracking-wider shadow-2xl shadow-[#29E1CB]/35 active:scale-95 transition">
+        <i data-lucide="plus" class="w-5 h-5 stroke-[2.75]"></i>
+        <span>Novo PR</span>
+    </button>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADICIONAR / ATUALIZAR RECORDE PESSOAL                        -->
+    <!-- ===================================================================== -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-cf-card border-t sm:border border-cf-border w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-cf-border flex items-center justify-between bg-cf-bg/60">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cf-pink"></span>
+                    <h2 id="add-modal-title" class="font-display font-extrabold text-xl uppercase tracking-wide text-white">
+                        Registrar Novo PR
+                    </h2>
+                </div>
+                <button onclick="closeAddModal()" class="p-2 rounded-xl text-cf-silver hover:text-white hover:bg-cf-border/50 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form id="pr-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4 overflow-y-auto">
+                <!-- Categoria -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Categoria</label>
+                    <select id="input-category" onchange="updateExerciseSuggestions()" class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white focus:outline-none">
+                        <option value="BARBELL">Barbell (LPO & Força)</option>
+                        <option value="GYMNASTIC">Gymnastic (Ginásticos)</option>
+                        <option value="WOD">WODs & Cardio</option>
+                        <option value="ENDURECE">Endurece</option>
+                        <option value="GIRLS">Girls</option>
+                        <option value="HEROES">Heroes</option>
+                        <option value="OPEN">Open</option>
+                        <option value="BLACK_PANTHER">Black Panther</option>
+                    </select>
+                </div>
+
+                <!-- Nome do Exercício -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver">Exercício / WOD</label>
+                        <button type="button" onclick="openNewExerciseModal(document.getElementById('input-category').value, document.getElementById('input-exercise').value)" class="text-[11px] font-bold text-cf-pink hover:text-cf-pinkHover flex items-center gap-1 transition">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Cadastrar novo exercício
+                        </button>
+                    </div>
+                    <input
+                        type="text"
+                        id="input-exercise"
+                        list="exercise-suggestions"
+                        required
+                        placeholder="Ex: Snatch, Back Squat, Fran, Murph..."
+                        oninput="onExerciseInputChange()"
+                        class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white placeholder-cf-silver/50 focus:outline-none"
+                    >
+                    <datalist id="exercise-suggestions"></datalist>
+
+                    <!-- Prescrição do WOD (quando aplicável, ex: Girls / Heroes) -->
+                    <div id="wod-description-preview" class="hidden mt-2 bg-cf-bg/90 border border-cf-pink/30 rounded-xl p-3 text-xs text-cf-metallic leading-relaxed">
+                        <span class="font-extrabold uppercase tracking-wider text-cf-pink text-[10px] block mb-0.5">Prescrição do WOD:</span>
+                        <span id="wod-description-preview-text" class="whitespace-pre-line"></span>
+                    </div>
+
+                    <!-- Chips de sugestão rápida -->
+                    <div id="quick-chips" class="flex flex-wrap gap-1.5 mt-2 max-h-28 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Valor + Unidade -->
+                <div class="grid grid-cols-12 gap-3">
+                    <div class="col-span-7">
+                        <label id="value-label" class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Carga / Marca</label>
+                        <input
+                            type="text"
+                            id="input-value"
+                            required
+                            placeholder="Ex: 100"
+                            class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-lg font-display font-bold text-white placeholder-cf-silver/40 focus:outline-none"
+                        >
+                    </div>
+                    <div class="col-span-5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Unidade</label>
+                        <select id="input-unit" onchange="toggleValuePlaceholder()" class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-3 py-3.5 text-sm font-bold text-white focus:outline-none">
+                            <option value="kg">kg (Quilos)</option>
+                            <option value="lb">lb (Libras)</option>
+                            <option value="reps">reps (Reps)</option>
+                            <option value="time">mm:ss (Tempo)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Data -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Data do Treino</label>
+                    <input
+                        type="date"
+                        id="input-date"
+                        required
+                        class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white focus:outline-none"
+                    >
+                </div>
+
+                <!-- Notas / RX / Scaled -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Observações (Opcional)</label>
+                    <div class="flex gap-1.5 mb-2">
+                        <button type="button" onclick="appendNote('RX')" class="px-2.5 py-1 rounded-lg bg-cf-bg border border-cf-border hover:border-cf-pink text-[11px] font-bold text-cf-metallic">RX</button>
+                        <button type="button" onclick="appendNote('Scaled')" class="px-2.5 py-1 rounded-lg bg-cf-bg border border-cf-border hover:border-cf-pink text-[11px] font-bold text-cf-metallic">Scaled</button>
+                        <button type="button" onclick="appendNote('1RM')" class="px-2.5 py-1 rounded-lg bg-cf-bg border border-cf-border hover:border-cf-pink text-[11px] font-bold text-cf-metallic">1RM</button>
+                        <button type="button" onclick="appendNote('3RM')" class="px-2.5 py-1 rounded-lg bg-cf-bg border border-cf-border hover:border-cf-pink text-[11px] font-bold text-cf-metallic">3RM</button>
+                        <button type="button" onclick="appendNote('Unbroken')" class="px-2.5 py-1 rounded-lg bg-cf-bg border border-cf-border hover:border-cf-pink text-[11px] font-bold text-cf-metallic">Unbroken</button>
+                    </div>
+                    <textarea
+                        id="input-notes"
+                        rows="2"
+                        placeholder="Ex: RX, cinto e munhequeira, sem falha..."
+                        class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-2.5 text-sm text-white placeholder-cf-silver/50 focus:outline-none resize-none"
+                    ></textarea>
+                </div>
+
+                <!-- Botões -->
+                <div class="pt-2 flex items-center gap-3">
+                    <button type="button" onclick="closeAddModal()" class="flex-1 py-3.5 rounded-xl bg-cf-bg hover:bg-cf-border text-cf-silver font-bold text-xs uppercase tracking-wider transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-[2] py-3.5 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-[#29E1CB]/25 transition active:scale-95">
+                        Salvar Recorde
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: DETALHES DO MOVIMENTO, GRÁFICO SVG, HISTÓRICO & % 1RM        -->
+    <!-- ===================================================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-cf-card border-t sm:border border-cf-border w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-cf-border flex items-center justify-between bg-cf-bg/60">
+                <div>
+                    <span id="detail-category-badge" class="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-[#29E1CB]/20 text-[#29E1CB]">BARBELL</span>
+                    <h2 id="detail-title" class="font-display font-extrabold text-2xl sm:text-3xl uppercase text-white mt-1">Snatch</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="detail-new-pr-btn" class="px-3.5 py-2 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Nova Marca
+                    </button>
+                    <button onclick="closeDetailModal()" class="p-2 rounded-xl text-cf-silver hover:text-white hover:bg-cf-border/50 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteúdo Rolável -->
+            <div class="p-6 space-y-6 overflow-y-auto">
+                <!-- Prescrição do WOD (quando aplicável) -->
+                <div id="detail-wod-description-box" class="hidden bg-cf-bg border border-cf-pink/30 rounded-2xl p-4">
+                    <div class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-cf-pink mb-1">
+                        <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> O que é o WOD
+                    </div>
+                    <p id="detail-wod-description-text" class="text-sm text-cf-metallic leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Destaque PR Atual -->
+                <div class="bg-cf-bg border border-cf-border rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cf-silver">Recorde Pessoal Atual (PR)</span>
+                        <div id="detail-best-value" class="font-display font-extrabold text-4xl sm:text-5xl text-cf-pink mt-0.5">100 kg</div>
+                    </div>
+                    <div class="text-right">
+                        <span id="detail-best-date" class="text-xs font-semibold text-white block">--/--/----</span>
+                        <span id="detail-best-notes" class="text-xs text-cf-silver mt-1 block">--</span>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Evolução SVG -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-cf-silver flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-cf-pink"></i> Evolução de Performance
+                        </h4>
+                        <span id="detail-chart-hint" class="text-[11px] text-cf-silver">Histórico cronológico</span>
+                    </div>
+                    <div id="detail-chart-container" class="bg-cf-bg border border-cf-border rounded-2xl p-4 h-44 flex items-center justify-center">
+                        <!-- SVG renderizado via JS -->
+                    </div>
+                </div>
+
+                <!-- Tabela de Porcentagens de 1RM (Exibida automaticamente para exercícios de carga kg/lb) -->
+                <div id="detail-percentages-section" class="space-y-2 hidden">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-cf-silver flex items-center gap-1.5">
+                        <i data-lucide="percent" class="w-4 h-4 text-cf-pink"></i> Porcentagens do seu PR (1RM)
+                    </h4>
+                    <div id="detail-percentages-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                        <!-- Porcentagens injetadas via JS -->
+                    </div>
+                </div>
+
+                <!-- Lista Cronológica de Logs -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-cf-silver">Histórico Completo de Tentativas</h4>
+                    <div id="detail-history-list" class="space-y-2">
+                        <!-- Itens injetados via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CALCULADORA RÁPIDA DE 1RM                                    -->
+    <!-- ===================================================================== -->
+    <div id="calc-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-cf-card border-t sm:border border-cf-border w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-cf-border flex items-center justify-between bg-cf-bg/60">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="percent" class="w-5 h-5 text-cf-pink"></i>
+                    <h2 class="font-display font-extrabold text-xl uppercase text-white">Calculadora de Carga</h2>
+                </div>
+                <button onclick="closeCalcModal()" class="p-2 rounded-xl text-cf-silver hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Informe a Carga Base (1RM em kg ou lb)</label>
+                    <input type="number" id="calc-base-input" value="100" oninput="renderStandaloneCalc()" class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-2xl font-display font-extrabold text-white focus:outline-none">
+                </div>
+                <div id="standalone-calc-grid" class="grid grid-cols-3 gap-2.5 pt-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: NUVEM, SINCRONIZAÇÃO MULTI-APARELHO & BACKUP JSON            -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-cf-card border-t sm:border border-cf-border w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-cf-border flex items-center justify-between bg-cf-bg/60">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-cf-pink"></i>
+                    <h2 class="font-display font-extrabold text-xl uppercase text-white">Sincronização & Dados</h2>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-cf-silver hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto">
+                <!-- Status da Nuvem e Código de Sincronização entre Aparelhos -->
+                <div class="bg-cf-bg border border-cf-pink/40 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-1.5">
+                            <i data-lucide="smartphone" class="w-4 h-4 text-cf-pink"></i> Sincronizar Celular & PC
+                        </span>
+                        <span id="cloud-status-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Conectando...</span>
+                    </div>
+                    <p class="text-xs text-cf-silver leading-relaxed">
+                        Seus recordes são salvos automaticamente. Para acessar a mesma conta em outro aparelho, copie seu <strong>Código de Atleta</strong> abaixo e cole no outro dispositivo:
+                    </p>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-cf-silver">Atleta • Ana Westhpal — Código de Atleta (ID)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="sync-code-display" readonly class="flex-1 bg-cf-card border border-cf-border rounded-xl px-3 py-2 text-xs font-mono text-cf-metallic focus:outline-none select-all">
+                            <button type="button" onclick="copySyncCode()" class="px-3 py-2 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider shrink-0 transition">
+                                Copiar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-cf-border/70 space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-cf-silver">Conectar código de outro aparelho</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="sync-code-input" placeholder="Cole o código aqui..." class="flex-1 bg-cf-card border border-cf-border focus:border-cf-pink rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-cf-silver/50 focus:outline-none">
+                            <button type="button" onclick="connectSyncCode()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shrink-0 transition">
+                                Conectar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Configuração do Firebase (Para Vercel / Hospedagem Própria) -->
+                <div class="bg-cf-bg border border-cf-border rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-1.5">
+                            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i> Configurar Projeto Firebase
+                        </span>
+                        <button type="button" onclick="toggleFirebaseConfigBox()" class="text-[11px] font-bold text-cf-pink hover:underline">
+                            Configurar Chaves
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-cf-silver leading-relaxed">
+                        Projeto conectado: <strong class="text-white">BOX PR (box-pt)</strong> • Nº <code class="text-cf-metallic">56778001501</code>. Se precisar atualizar a <code class="text-cf-metallic">apiKey</code> ou o bloco <code class="text-cf-metallic">firebaseConfig</code> do app Web, cole abaixo:
+                    </p>
+                    <div id="firebase-config-box" class="hidden space-y-2.5 pt-1">
+                        <textarea
+                            id="firebase-config-textarea"
+                            rows="5"
+                            placeholder='{"apiKey": "SUA_API_KEY_AQUI", "authDomain": "box-pt.firebaseapp.com", "projectId": "box-pt", "storageBucket": "box-pt.firebasestorage.app", "messagingSenderId": "56778001501", "appId": "1:56778001501:web:..."}'
+                            class="w-full bg-cf-card border border-cf-border focus:border-cf-pink rounded-xl p-3 text-xs font-mono text-white placeholder-cf-silver/40 focus:outline-none resize-none"
+                        ></textarea>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="saveCustomFirebaseConfig()" class="flex-1 py-2.5 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider transition">
+                                Salvar e Conectar Firebase
+                            </button>
+                            <button type="button" onclick="clearCustomFirebaseConfig()" class="px-3 py-2.5 rounded-xl bg-cf-card hover:bg-cf-border border border-cf-border text-cf-silver font-bold text-xs uppercase tracking-wider transition" title="Remover chaves personalizadas">
+                                Limpar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="exportBackupJSON()" class="w-full py-3.5 px-4 rounded-xl bg-cf-bg hover:bg-cf-border border border-cf-border text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition">
+                    <i data-lucide="download" class="w-4 h-4 text-cf-pink"></i> Exportar Backup (.JSON)
+                </button>
+
+                <label class="w-full py-3.5 px-4 rounded-xl bg-cf-bg hover:bg-cf-border border border-cf-border text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i> Importar Backup (.JSON)
+                    <input type="file" id="import-file-input" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                </label>
+
+                <div class="pt-3 border-t border-cf-border space-y-2">
+                    <button onclick="clearAllRecords()" class="w-full py-3 px-4 rounded-xl bg-red-950/40 hover:bg-red-950/70 border border-red-800/60 text-red-400 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Limpar Todos os Recordes e Tempos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: CADASTRAR NOVO EXERCÍCIO NO CATÁLOGO                         -->
+    <!-- ===================================================================== -->
+    <div id="new-exercise-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-cf-card border-t sm:border border-cf-border w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-cf-border flex items-center justify-between bg-cf-bg/60">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="list-plus" class="w-5 h-5 text-cf-pink"></i>
+                    <h2 class="font-display font-extrabold text-xl uppercase text-white">Novo Exercício</h2>
+                </div>
+                <button onclick="closeNewExerciseModal()" class="p-2 rounded-xl text-cf-silver hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="new-exercise-form" onsubmit="handleNewExerciseSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Categoria do Exercício</label>
+                    <select id="new-ex-category" onchange="syncNewExerciseDefaultUnit()" class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white focus:outline-none">
+                        <option value="BARBELL">Barbell (LPO & Força)</option>
+                        <option value="GYMNASTIC">Gymnastic (Ginásticos)</option>
+                        <option value="WOD">WODs & Cardio</option>
+                        <option value="ENDURECE">Endurece</option>
+                        <option value="GIRLS">Girls</option>
+                        <option value="HEROES">Heroes</option>
+                        <option value="OPEN">Open</option>
+                        <option value="BLACK_PANTHER">Black Panther</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Nome do Exercício / WOD</label>
+                    <input
+                        type="text"
+                        id="new-ex-name"
+                        required
+                        placeholder="Ex: Kettlebell Snatch, Pegboard, 25.1..."
+                        class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white placeholder-cf-silver/50 focus:outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-cf-silver mb-1.5">Unidade Padrão</label>
+                    <select id="new-ex-unit" class="w-full bg-cf-bg border border-cf-border focus:border-cf-pink rounded-xl px-4 py-3 text-sm font-semibold text-white focus:outline-none">
+                        <option value="kg">kg (Quilos)</option>
+                        <option value="lb">lb (Libras)</option>
+                        <option value="reps">reps (Repetições / Cal)</option>
+                        <option value="time">mm:ss (Tempo)</option>
+                    </select>
+                </div>
+
+                <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                    <input type="checkbox" id="new-ex-open-pr" checked class="w-4 h-4 accent-[#29E1CB] rounded">
+                    <span class="text-xs font-medium text-cf-metallic">Registrar meu 1º recorde logo em seguida</span>
+                </label>
+
+                <div class="pt-2 flex items-center gap-3">
+                    <button type="button" onclick="closeNewExerciseModal()" class="flex-1 py-3.5 rounded-xl bg-cf-bg hover:bg-cf-border text-cf-silver font-bold text-xs uppercase tracking-wider transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-[2] py-3.5 rounded-xl bg-[#29E1CB] hover:bg-[#58ECE0] text-[#0D0D0F] font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-[#29E1CB]/25 transition active:scale-95">
+                        Adicionar Exercício
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST FEEDBACK -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC (WITH CLOUD SYNC + LOCAL FALLBACK)       -->
+    <!-- ===================================================================== -->
+    <script>
+        const STORAGE_KEY = 'box_pr_records_v1';
+        const CUSTOM_EX_KEY = 'box_pr_custom_exercises_v1';
+        const PROFILE_ID_KEY = 'box_pr_sync_profile_id_v1';
+        const CUSTOM_FB_CONFIG_KEY = 'box_pr_custom_firebase_config_v1';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'box-pt';
+
+        // Dados base do projeto Firebase: BOX PR (box-pt) — Nº 56778001501
+        const DEFAULT_PROJECT_META = {
+            projectId: 'box-pt',
+            authDomain: 'box-pt.firebaseapp.com',
+            storageBucket: 'box-pt.firebasestorage.app',
+            messagingSenderId: '56778001501'
+        };
+
+        function resolveFirebaseConfig() {
+            // 1. Prioridade: configuração injetada pelo ambiente
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const parsed = typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
+                    if (parsed && parsed.apiKey) return { ...DEFAULT_PROJECT_META, ...parsed };
+                }
+            } catch (e) {}
+
+            // 2. Segunda opção: configuração salva pelo usuário (com apiKey do app Web de box-pt)
+            try {
+                const savedFb = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+                if (savedFb) {
+                    const parsedSaved = JSON.parse(savedFb);
+                    if (parsedSaved && parsedSaved.apiKey) return { ...DEFAULT_PROJECT_META, ...parsedSaved };
+                }
+            } catch (e) {}
+
+            return null;
+        }
+
+        let firebaseConfig = resolveFirebaseConfig();
+
+        let db = null;
+        let auth = null;
+        let firebaseAppInstance = null;
+        let currentUser = null;
+        let isCloudMode = false;
+        let activeSyncProfileId = null;
+        let unsubscribeRecords = null;
+        let unsubscribeCustomExercises = null;
+        let firestoreOps = null;
+
+        const BARBELL_CATALOG = [
+            'Back Squat',
+            'Back Squat (light)',
+            'Barbell Bent Over Row',
+            'Bench Press Clean',
+            'Bulgarian Squat',
+            'Clean & Jerk Cluster',
+            'Deadlift',
+            'Dumbbell',
+            'Dumbbell Clean & Jerk',
+            'Dumbbell Deadlift',
+            'Dumbbell Front Squat',
+            'Dumbbell Jerk',
+            'Dumbbell Power Clean',
+            'Dumbbell Push Press',
+            'Dumbbell Shoulder Press',
+            'Dumbbell Shoulder To Overhead',
+            'Dumbbell Squat Clean',
+            'Dumbbell Sumo Deadlift High Pull',
+            'Dumbbell Thruster',
+            'Dumbbell Waiter Walk',
+            'Farmer Carry',
+            'Front Squat',
+            'Good Morning',
+            'Ground To Overhead',
+            'Half Squat',
+            'Hang Power Clean',
+            'Hang Power Snatch',
+            'Hang Squat Clean',
+            'Jerk',
+            'Lateral Squat',
+            'Medicine Ball Clean',
+            'One-arm Dumbbell Snatch',
+            'Overhead Squat',
+            'Overhead Walk',
+            'Overhead Walking Lunges',
+            'Overhead Walking Lunges (with Dumbbells)',
+            'Power Clean',
+            'Power Snatch',
+            'Push Press Shoulder Press',
+            'Romanian Deadlift',
+            'Shoulder To Overhead',
+            'Single Leg Deadlift',
+            'Snatch Snatch Balance',
+            'Sots Press',
+            'Squat Clean',
+            'Sumo Deadlift',
+            'Sumo Deadlift High Pull',
+            'Thruster',
+            'Two-hand Dumbbell Bent Over Row',
+            'Wall Squat',
+            'Zercher Squat'
+        ];
+
+        const GYMNASTIC_CATALOG = [
+            'Air Squat',
+            'Assisted Pull-up',
+            'Back Extension',
+            'Bar Muscle Up',
+            'Box Jump',
+            'Broad Jump',
+            'Burpee',
+            'Burpee – Bar Muscle-up',
+            'Burpee – Box Jump',
+            'Burpee – Chest-to-bar Pull-up – Push-up',
+            'Burpee – Chest-to-bar Pull-up – Ring Dip',
+            'Burpee – Chest-to-bar Pull-up – Static Dip',
+            'Burpee – Lateral Jump',
+            'Burpee – Muscle-up',
+            'Burpee Pull-up',
+            'Burpee – Pull-up – Push-up',
+            'Burpee – Pull-up – Ring Dip',
+            'Burpee – Pull-up – Static Dip',
+            'Burpee – Ring Row',
+            'Burpee – Ring Row – Push-up',
+            'Burpee – Ring Row – Static Dip',
+            'Burpee – Toes-to-bar',
+            'Butterfly Pull-up',
+            'Chest-to-bar Pull-up',
+            'Deficit Push-up',
+            'Ghd Sit-up',
+            'Ghd Wall Ball',
+            'Handstand',
+            'Handstand Push-up',
+            'Hanging Hip Touches',
+            'Hanging Ring Extension',
+            'Hip Extension',
+            'Hip-back Extension',
+            'Inverted Burpee',
+            'Jumping Jack',
+            'Jumping Pull-up',
+            'Kipping Pull-up',
+            'Knees To Elbows',
+            'L-pull-up',
+            'Lunge',
+            'Muscle Up',
+            'Pistol Progression',
+            'Plank',
+            'Pull-up Push-up',
+            'Push-up',
+            'Ring Dip',
+            'Ring L-sit',
+            'Ring Pull-up',
+            'Ring Row',
+            'Ring Tuck Hold (l-sit Progression)',
+            'Rope Climb',
+            'Sit-up',
+            'Sit-up Wall Ball (5kgs/11lbs Medball)',
+            'Stair Step Ascent',
+            'Stair Step Descent',
+            'Static Bar L-sit',
+            'Static Bar Tuck Hold (l-sit Progression)',
+            'Static Dip',
+            'Static Hang',
+            'Strict Pull-up',
+            'Strict Ring Pull-up',
+            'Superman',
+            'Toes-to-bar',
+            'Toes-to-rings',
+            'Tuck Jump',
+            'Walking Lunge',
+            'Wall Climb'
+        ];
+
+        const GYMNASTIC_TIME_MOVEMENTS = new Set([
+            'Handstand',
+            'Plank',
+            'Ring L-sit',
+            'Ring Tuck Hold (l-sit Progression)',
+            'Static Bar L-sit',
+            'Static Bar Tuck Hold (l-sit Progression)',
+            'Static Hang',
+            'Superman'
+        ]);
+
+        const ENDURECE_CATALOG = [
+            'Air Bike (100 Cal)',
+            'Air Bike (50 Cal)',
+            'Air Bike (Max Cal 1\')',
+            'Row 100m',
+            'Row 10km',
+            'Row 1km',
+            'Row 21km',
+            'Row 2km',
+            'Row 500m',
+            'Row 5km',
+            'Run 1 mile',
+            'Run 10km',
+            'Run 1200m',
+            'Run 15km',
+            'Run 200m',
+            'Run 400m',
+            'Run 5km',
+            'Run 800m'
+        ];
+
+        const GIRLS_WOD_DETAILS = {
+            'Amanda': { desc: '9-7-5 reps For Time de Ring Muscle-Ups e Squat Snatches (135/95 lb).', unit: 'time' },
+            'Angie': { desc: 'For Time: 100 Pull-Ups, 100 Push-Ups, 100 Sit-Ups e 100 Air Squats (completar cada exercício antes de passar ao próximo).', unit: 'time' },
+            'Annie': { desc: '50-40-30-20-10 reps For Time de Double-Unders e Sit-Ups.', unit: 'time' },
+            'Barbara': { desc: '5 Rounds For Time (com 3 min de descanso entre rounds): 20 Pull-Ups, 30 Push-Ups, 40 Sit-Ups e 50 Air Squats.', unit: 'time' },
+            'Chelsea': { desc: 'EMOM por 30 minutos: 5 Pull-Ups, 10 Push-Ups e 15 Air Squats a cada minuto.', unit: 'reps' },
+            'Cindy': { desc: 'AMRAP 20 minutos: 5 Pull-Ups, 10 Push-Ups e 15 Air Squats.', unit: 'reps' },
+            'Diane': { desc: '21-15-9 reps For Time de Deadlifts (225/155 lb) e Handstand Push-Ups.', unit: 'time' },
+            'Elizabeth': { desc: '21-15-9 reps For Time de Squat Cleans (135/95 lb) e Ring Dips.', unit: 'time' },
+            'Eva': { desc: '5 Rounds For Time: 800m Run, 30 Kettlebell Swings (32/24 kg) e 30 Pull-Ups.', unit: 'time' },
+            'Fran': { desc: '21-15-9 reps For Time de Thrusters (95/65 lb) e Pull-Ups.', unit: 'time' },
+            'Grace': { desc: '30 Clean & Jerks For Time (135/95 lb).', unit: 'time' },
+            'Gwen': { desc: '15-12-9 reps Unbroken de Clean & Jerks (sem soltar a barra no chão; anotar maior carga).', unit: 'kg' },
+            'Helen': { desc: '3 Rounds For Time: 400m Run, 21 Kettlebell Swings (24/16 kg) e 12 Pull-Ups.', unit: 'time' },
+            'Isabel': { desc: '30 Snatches For Time (135/95 lb).', unit: 'time' },
+            'Jackie': { desc: 'For Time: 1.000m Row, 50 Thrusters (45/35 lb) e 30 Pull-Ups.', unit: 'time' },
+            'Karen': { desc: '150 Wall Ball Shots For Time (20/14 lb no alvo de 10/9 pés).', unit: 'time' },
+            'Kelly': { desc: '5 Rounds For Time: 400m Run, 30 Box Jumps (24/20 pol) e 30 Wall Ball Shots (20/14 lb).', unit: 'time' },
+            'Linda': { desc: '10-9-8-7-6-5-4-3-2-1 reps For Time ("3 Bars of Death"): Deadlift (1.5x peso corporal), Bench Press (1x peso corporal) e Clean (0.75x peso corporal).', unit: 'time' },
+            'Lynne': { desc: '5 Rounds (sem tempo, máx reps): Bench Press (peso corporal) e Pull-Ups unbroken.', unit: 'reps' },
+            'Mary': { desc: 'AMRAP 20 minutos: 5 Handstand Push-Ups, 10 Pistol Squats alternados e 15 Pull-Ups.', unit: 'reps' },
+            'Nancy': { desc: '5 Rounds For Time: 400m Run e 15 Overhead Squats (95/65 lb).', unit: 'time' },
+            'Nicole': { desc: 'AMRAP 20 minutos: 400m Run seguido de máximo de Pull-Ups unbroken em cada round.', unit: 'reps' }
+        };
+
+        const HEROES_WOD_DETAILS = {
+            'Badger': { desc: '3 Rounds For Time: 30 Squat Cleans (95/65 lb), 30 Pull-Ups e 800m Run.', unit: 'time' },
+            'Bert': { desc: 'For Time: 50 Burpees, 400m Run, 100 Push-Ups, 400m Run, 150 Walking Lunges, 400m Run, 200 Air Squats, 400m Run, 150 Walking Lunges, 400m Run, 100 Push-Ups, 400m Run e 50 Burpees.', unit: 'time' },
+            'Chad': { desc: '1.000 Box Step-Ups For Time (caixa de 20 pol) usando mochila/colete de 45/35 lb.', unit: 'time' },
+            'Clovis': { desc: 'For Time: 10 miles (16 km) Run e 150 Burpee Pull-Ups (pode particionar como quiser).', unit: 'time' },
+            'Daniel': { desc: 'For Time: 50 Pull-Ups, 400m Run, 21 Thrusters (95/65 lb), 800m Run, 21 Thrusters (95/65 lb), 400m Run e 50 Pull-Ups.', unit: 'time' },
+            'DT': { desc: '5 Rounds For Time: 12 Deadlifts, 9 Hang Power Cleans e 6 Push Jerks (155/105 lb).', unit: 'time' },
+            'Garrett': { desc: '3 Rounds For Time: 75 Air Squats, 25 Ring Handstand Push-Ups e 25 L-Pull-Ups.', unit: 'time' },
+            'Glen': { desc: 'For Time: 30 Clean & Jerks (135/95 lb), 1 mile Run, 10 Rope Climbs (15 pés), 1 mile Run e 100 Burpees.', unit: 'time' },
+            'Holleyman': { desc: '30 Rounds For Time: 5 Wall Ball Shots (20/14 lb), 3 Handstand Push-Ups e 1 Power Clean (225/155 lb).', unit: 'time' },
+            'Jason': { desc: 'For Time: 100 Air Squats, 5 Muscle-Ups, 75 Air Squats, 10 Muscle-Ups, 50 Air Squats, 15 Muscle-Ups, 25 Air Squats e 20 Muscle-Ups.', unit: 'time' },
+            'Josh': { desc: 'For Time: 21 Overhead Squats (95/65 lb), 42 Pull-Ups, 15 Overhead Squats, 30 Pull-Ups, 9 Overhead Squats e 18 Pull-Ups.', unit: 'time' },
+            'JT': { desc: '21-15-9 reps For Time de Handstand Push-Ups, Ring Dips e Push-Ups.', unit: 'time' },
+            'Kalsu': { desc: 'For Time: completar 100 Thrusters (135/95 lb), fazendo 5 Burpees no início de cada minuto (EMOM).', unit: 'time' },
+            'Luce': { desc: '3 Rounds For Time (com colete 20/14 lb): 1 km Run, 10 Muscle-Ups e 100 Air Squats.', unit: 'time' },
+            'Manion': { desc: '7 Rounds For Time: 400m Run e 29 Back Squats (135/95 lb).', unit: 'time' },
+            'McGhee': { desc: 'AMRAP 30 minutos: 5 Deadlifts (275/185 lb), 13 Push-Ups e 9 Box Jumps (24/20 pol).', unit: 'reps' },
+            'Michael': { desc: '3 Rounds For Time: 800m Run, 50 Back Extensions e 50 Sit-Ups.', unit: 'time' },
+            'Morrison': { desc: '50-40-30-20-10 reps For Time de Wall Ball Shots (20/14 lb), Box Jumps (24/20 pol) e Kettlebell Swings (24/16 kg).', unit: 'time' },
+            'Murph': { desc: 'For Time (com colete 20/14 lb): 1 mile Run, 100 Pull-Ups, 200 Push-Ups, 300 Air Squats e 1 mile Run (pode dividir o miolo).', unit: 'time' },
+            'Nate': { desc: 'AMRAP 20 minutos: 2 Muscle-Ups, 4 Handstand Push-Ups e 8 Kettlebell Swings (32/24 kg).', unit: 'reps' },
+            'Randy': { desc: '75 Power Snatches For Time (75/55 lb).', unit: 'time' },
+            'Roy': { desc: '5 Rounds For Time: 15 Deadlifts (225/155 lb), 20 Box Jumps (24/20 pol) e 25 Pull-Ups.', unit: 'time' },
+            'Ryan': { desc: '5 Rounds For Time: 7 Muscle-Ups e 21 Burpees.', unit: 'time' },
+            'Tommy V': { desc: 'For Time: 21 Thrusters (115/75 lb), 12 Rope Climbs (15 pés), 15 Thrusters, 9 Rope Climbs, 9 Thrusters e 6 Rope Climbs.', unit: 'time' },
+            'Tyler': { desc: '5 Rounds For Time: 7 Muscle-Ups e 21 Sumo Deadlift High Pulls (95/65 lb).', unit: 'time' },
+            'Wittman': { desc: '7 Rounds For Time: 15 Kettlebell Swings (24/16 kg), 15 Power Cleans (95/65 lb) e 15 Box Jumps (24/20 pol).', unit: 'time' }
+        };
+
+        const BLACK_PANTHER_WOD_DETAILS = {
+            'Cardio + Ginástico': {
+                desc: '• EMOM 10\':\n  - 100m Run\n  - BMU (escada 1-2-3-4-5-4-3-2-1)\n• Rest 5\'\n• EMOM 10\':\n  - 100m Run\n  - Minuto ímpar: 8 C2B\n  - Minuto par: 8 T2B',
+                unit: 'reps'
+            },
+            'Cardiorrespiratório': {
+                desc: '• AMRAP 25\':\n  - 500m Run + 50 Burpees Target\n  - 500m Run + 40 Burpees Target\n  - 500m Run + 30 Burpees Target\n  - 500m Run + 20 Burpees Target\n  - 500m Run + 10 Burpees Target',
+                unit: 'reps'
+            },
+            'Força + Cardio': {
+                desc: '• For Time 20\':\n  - 600m Run\n  - 30 Deadlift\n  - 400m Run\n  - 25 Front Squat\n  - 200m Run\n  - 20 Thruster\n  - 100m Run\n  - 15 STO',
+                unit: 'time'
+            },
+            'Força e Ginástico — The Dark Side': {
+                desc: '• Cap 22\' — 21-15-9:\n  - Deadlift (100/75 kg)\n  - Burpee Over The Bar\n• Logo após:\n  - 60 Toes to bar',
+                unit: 'time'
+            },
+            'Força / Cardio / Ginástico': {
+                desc: '• For Time 27\':\n  - 30 C&J (60/45 kg) • 60 T2B • 30 Burpee OTB\n  - 20 C&J (80/55 kg) • 40 C2B • 20 Burpee OTB\n  - 10 C&J (90/65 kg) • 20 BMU • 10 Burpee OTB',
+                unit: 'time'
+            },
+            'Ginástico': {
+                desc: '• 5 Rounds:\n  - 5 Wall Walk\n  - 15 Toes To Bar\n  - 10 HSPU\n  - 15 Pull Up',
+                unit: 'time'
+            }
+        };
+
+        const CATEGORIES = {
+            BARBELL: {
+                label: 'Barbell',
+                badgeClass: 'bg-[#29E1CB]/20 text-[#29E1CB] border border-[#29E1CB]/30',
+                defaultUnit: 'kg',
+                suggestions: BARBELL_CATALOG
+            },
+            GYMNASTIC: {
+                label: 'Gymnastic',
+                badgeClass: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+                defaultUnit: 'reps',
+                suggestions: GYMNASTIC_CATALOG
+            },
+            WOD: {
+                label: 'WODs & Cardio',
+                badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+                defaultUnit: 'time',
+                suggestions: ['Row 2000m', 'Row 500m', 'Run 5km', 'Run 1600m (1 Mile)', 'Assault Bike 50 Cal', 'Double Unders (Max Unbroken)']
+            },
+            ENDURECE: {
+                label: 'Endurece',
+                badgeClass: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
+                defaultUnit: 'time',
+                suggestions: ENDURECE_CATALOG
+            },
+            GIRLS: {
+                label: 'Girls',
+                badgeClass: 'bg-[#29E1CB]/15 text-[#58ECE0] border border-[#29E1CB]/30',
+                defaultUnit: 'time',
+                suggestions: Object.keys(GIRLS_WOD_DETAILS)
+            },
+            HEROES: {
+                label: 'Heroes',
+                badgeClass: 'bg-red-500/20 text-red-300 border border-red-500/30',
+                defaultUnit: 'time',
+                suggestions: Object.keys(HEROES_WOD_DETAILS)
+            },
+            OPEN: {
+                label: 'Open',
+                badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+                defaultUnit: 'reps',
+                suggestions: ['Open 24.1', 'Open 24.2', 'Open 24.3', 'Open 23.1', 'Open 23.2A', 'Open 23.2B', 'Open 22.1', 'Open 21.1', 'Open 20.1', 'Open 19.1']
+            },
+            BLACK_PANTHER: {
+                label: 'Black Panther',
+                badgeClass: 'bg-zinc-900 text-[#29E1CB] border border-[#29E1CB]/50',
+                defaultUnit: 'time',
+                suggestions: Object.keys(BLACK_PANTHER_WOD_DETAILS)
+            }
+        };
+
+        // =========================================================================
+        // 2. ESTADO GLOBAL E PERSISTÊNCIA (NUVEM + LOCALSTORAGE FALLBACK)
+        // =========================================================================
+        const INITIAL_DATA = [];
+
+        function normalizeCategory(cat) {
+            if (!cat) return 'BARBELL';
+            const upper = String(cat).toUpperCase().trim();
+            if (upper === 'FORCA' || upper === 'FORÇA' || upper === 'LPO') return 'BARBELL';
+            if (upper === 'GINASTICOS' || upper === 'GINÁSTICOS') return 'GYMNASTIC';
+            if (upper === 'BLACK PANTHER') return 'BLACK_PANTHER';
+            return CATEGORIES[upper] ? upper : 'BARBELL';
+        }
+
+        function loadRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATA));
+                    return [...INITIAL_DATA];
+                }
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) return [];
+                let changed = false;
+                const migrated = parsed.map(item => {
+                    const norm = normalizeCategory(item.category);
+                    if (norm !== item.category) {
+                        changed = true;
+                        return { ...item, category: norm };
+                    }
+                    return item;
+                });
+                if (changed) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+                }
+                return migrated;
+            } catch (e) {
+                console.error('Erro ao ler localStorage:', e);
+                return [];
+            }
+        }
+
+        function saveRecords(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.error('Erro ao salvar no localStorage:', e);
+                showToast('Erro ao salvar dados localmente.', 'error');
+            }
+        }
+
+        function loadCustomExercises() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_EX_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCustomExercises(list) {
+            try {
+                localStorage.setItem(CUSTOM_EX_KEY, JSON.stringify(list));
+            } catch (e) {
+                console.error('Erro ao salvar exercícios personalizados:', e);
+            }
+        }
+
+        function getOrCreateLocalProfileId() {
+            let pid = localStorage.getItem(PROFILE_ID_KEY);
+            if (!pid) {
+                pid = 'ana-westhpal-' + Math.random().toString(36).substring(2, 8);
+                localStorage.setItem(PROFILE_ID_KEY, pid);
+            }
+            return pid;
+        }
+
+        let records = loadRecords();
+        let customExercises = loadCustomExercises();
+        let activeCategory = 'ALL';
+        let searchQuery = '';
+        let latestPrExerciseName = null;
+
+        function updateCloudUI(status, profileIdText) {
+            const dot = document.getElementById('cloud-status-dot');
+            const badge = document.getElementById('cloud-status-badge');
+            const codeDisplay = document.getElementById('sync-code-display');
+
+            if (codeDisplay && profileIdText) {
+                codeDisplay.value = profileIdText;
+            }
+
+            if (status === 'connected') {
+                if (dot) {
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                    dot.title = 'Nuvem sincronizada em tempo real';
+                }
+                if (badge) {
+                    badge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+                    badge.textContent = 'Nuvem Ativa';
+                }
+            } else {
+                if (dot) {
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
+                    dot.title = 'Salvo localmente neste aparelho';
+                }
+                if (badge) {
+                    badge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300';
+                    badge.textContent = 'Modo Local';
+                }
+            }
+        }
+
+        function subscribeToCloudProfile(profileId) {
+            if (!isCloudMode || !db || !firestoreOps || !profileId) return;
+
+            if (unsubscribeRecords) unsubscribeRecords();
+            if (unsubscribeCustomExercises) unsubscribeCustomExercises();
+
+            const { collection, onSnapshot } = firestoreOps;
+            const recordsCol = collection(db, 'artifacts', appId, 'public', 'data', `box_pr_records_${profileId}`);
+            unsubscribeRecords = onSnapshot(recordsCol, (snapshot) => {
+                const cloudList = [];
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    cloudList.push({
+                        ...data,
+                        id: docSnap.id,
+                        category: normalizeCategory(data.category)
+                    });
+                });
+                records = cloudList;
+                saveRecords(records);
+                renderDashboardAndGrid();
+                const detailModal = document.getElementById('detail-modal');
+                const detailTitle = document.getElementById('detail-title');
+                if (detailModal && !detailModal.classList.contains('hidden') && detailTitle && detailTitle.textContent) {
+                    openDetailModal(detailTitle.textContent);
+                }
+            }, (err) => {
+                console.error('Erro no listener de recordes:', err);
+            });
+
+            const customExCol = collection(db, 'artifacts', appId, 'public', 'data', `box_pr_custom_ex_${profileId}`);
+            unsubscribeCustomExercises = onSnapshot(customExCol, (snapshot) => {
+                const cloudEx = [];
+                snapshot.forEach(docSnap => {
+                    cloudEx.push({ ...docSnap.data(), id: docSnap.id });
+                });
+                customExercises = cloudEx;
+                saveCustomExercises(customExercises);
+                renderDashboardAndGrid();
+            }, (err) => {
+                console.error('Erro no listener de exercícios personalizados:', err);
+            });
+        }
+
+        async function persistRecordItem(recordItem) {
+            saveRecords(records);
+            if (isCloudMode && db && firestoreOps && activeSyncProfileId) {
+                try {
+                    const { doc, setDoc } = firestoreOps;
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', `box_pr_records_${activeSyncProfileId}`, String(recordItem.id));
+                    await setDoc(ref, recordItem);
+                } catch (e) {
+                    console.error('Erro ao salvar PR na nuvem:', e);
+                }
+            }
+        }
+
+        async function removeRecordItem(recordId) {
+            saveRecords(records);
+            if (isCloudMode && db && firestoreOps && activeSyncProfileId) {
+                try {
+                    const { doc, deleteDoc } = firestoreOps;
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', `box_pr_records_${activeSyncProfileId}`, String(recordId));
+                    await deleteDoc(ref);
+                } catch (e) {
+                    console.error('Erro ao remover PR na nuvem:', e);
+                }
+            }
+        }
+
+        async function persistCustomExerciseItem(exItem) {
+            saveCustomExercises(customExercises);
+            if (isCloudMode && db && firestoreOps && activeSyncProfileId) {
+                try {
+                    const { doc, setDoc } = firestoreOps;
+                    const docId = String(exItem.id || `${exItem.category}_${exItem.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`);
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', `box_pr_custom_ex_${activeSyncProfileId}`, docId);
+                    await setDoc(ref, { ...exItem, id: docId });
+                } catch (e) {
+                    console.error('Erro ao salvar exercício na nuvem:', e);
+                }
+            }
+        }
+
+        async function initCloudSync() {
+            const savedProfileId = getOrCreateLocalProfileId();
+            activeSyncProfileId = savedProfileId;
+            firebaseConfig = resolveFirebaseConfig();
+            updateCloudUI('local', activeSyncProfileId);
+
+            if (!firebaseConfig || !firebaseConfig.apiKey) {
+                const badge = document.getElementById('cloud-status-badge');
+                if (badge) {
+                    badge.textContent = 'Aguardando API Key (box-pt)';
+                }
+                return;
+            }
+
+            try {
+                const [appMod, authMod, fsMod] = await Promise.all([
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+                ]);
+
+                if (!firebaseAppInstance) {
+                    firebaseAppInstance = appMod.initializeApp(firebaseConfig);
+                }
+                auth = authMod.getAuth(firebaseAppInstance);
+                db = fsMod.getFirestore(firebaseAppInstance);
+                firestoreOps = fsMod;
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await authMod.signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await authMod.signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                isCloudMode = true;
+                updateCloudUI('connected', activeSyncProfileId);
+                subscribeToCloudProfile(activeSyncProfileId);
+
+                for (const rec of records) {
+                    await persistRecordItem(rec);
+                }
+                for (const ex of customExercises) {
+                    await persistCustomExerciseItem(ex);
+                }
+            } catch (err) {
+                console.warn('Nuvem indisponível, operando em modo local:', err);
+                isCloudMode = false;
+                updateCloudUI('local', activeSyncProfileId);
+                showToast('Verifique as regras/chaves do Firebase.', 'error');
+            }
+        }
+
+        function toggleFirebaseConfigBox() {
+            const box = document.getElementById('firebase-config-box');
+            const textarea = document.getElementById('firebase-config-textarea');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden') && textarea && firebaseConfig) {
+                textarea.value = JSON.stringify(firebaseConfig, null, 2);
+            }
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            const trimmed = rawText.trim();
+            // Aceita tanto JSON puro quanto trecho JS copiado direto do console do Firebase (const firebaseConfig = { ... };)
+            const firstBrace = trimmed.indexOf('{');
+            const lastBrace = trimmed.lastIndexOf('}');
+            if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+                throw new Error('Objeto inválido');
+            }
+            let objStr = trimmed.slice(firstBrace, lastBrace + 1);
+            // Converte chaves sem aspas (apiKey: "...") para JSON válido ("apiKey": "...")
+            objStr = objStr.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+            // Remove vírgulas finais antes de }
+            objStr = objStr.replace(/,\s*}/g, '}');
+            const parsed = JSON.parse(objStr);
+            if (!parsed.apiKey) {
+                throw new Error('apiKey é obrigatória');
+            }
+            return {
+                ...DEFAULT_PROJECT_META,
+                ...parsed
+            };
+        }
+
+        async function saveCustomFirebaseConfig() {
+            const textarea = document.getElementById('firebase-config-textarea');
+            if (!textarea || !textarea.value.trim()) {
+                showToast('Cole o objeto firebaseConfig primeiro.', 'error');
+                return;
+            }
+            try {
+                const parsed = parseFirebaseConfigInput(textarea.value);
+                localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+                firebaseConfig = parsed;
+                firebaseAppInstance = null;
+                showToast('Configuração Firebase salva! Conectando...', 'pr');
+                await initCloudSync();
+            } catch (err) {
+                showToast('Formato inválido. Cole o bloco { apiKey: "...", projectId: "..." } do Firebase.', 'error');
+            }
+        }
+
+        function clearCustomFirebaseConfig() {
+            localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
+            firebaseConfig = resolveFirebaseConfig();
+            isCloudMode = false;
+            if (unsubscribeRecords) unsubscribeRecords();
+            if (unsubscribeCustomExercises) unsubscribeCustomExercises();
+            updateCloudUI('local', activeSyncProfileId);
+            const textarea = document.getElementById('firebase-config-textarea');
+            if (textarea) textarea.value = '';
+            showToast('Chaves do Firebase removidas.', 'info');
+        }
+
+        function copySyncCode() {
+            const input = document.getElementById('sync-code-display');
+            if (!input || !input.value) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Código de Atleta copiado! Cole no outro aparelho.', 'pr');
+            } catch (e) {
+                showToast('Selecione e copie o código manualmente.', 'info');
+            }
+        }
+
+        async function connectSyncCode() {
+            const input = document.getElementById('sync-code-input');
+            const newCode = input ? input.value.trim() : '';
+            if (!newCode) {
+                showToast('Cole um Código de Atleta válido.', 'error');
+                return;
+            }
+            activeSyncProfileId = newCode;
+            localStorage.setItem(PROFILE_ID_KEY, newCode);
+            updateCloudUI(isCloudMode ? 'connected' : 'local', activeSyncProfileId);
+            if (input) input.value = '';
+
+            if (isCloudMode) {
+                subscribeToCloudProfile(activeSyncProfileId);
+                showToast('Aparelho conectado! Sincronizando seus recordes...', 'pr');
+            } else {
+                showToast('Código salvo! Conectará automaticamente quando online.', 'info');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // =========================================================================
+        // 3. FUNÇÕES UTILITÁRIAS DE FORMATAÇÃO E COMPARAÇÃO (TEMPO VS CARGA/REPS)
+        // =========================================================================
+        function parseTimeToSeconds(str) {
+            const clean = String(str).trim();
+            if (!clean) return NaN;
+            if (clean.includes(':')) {
+                const parts = clean.split(':').map(Number);
+                if (parts.some(isNaN)) return NaN;
+                if (parts.length === 2) return parts[0] * 60 + parts[1];
+                if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            }
+            return Number(clean);
+        }
+
+        function formatSecondsToTime(totalSeconds) {
+            const sec = Math.max(0, Math.round(totalSeconds));
+            const hrs = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const remSec = sec % 60;
+            if (hrs > 0) {
+                return `${hrs}:${String(mins).padStart(2, '0')}:${String(remSec).padStart(2, '0')}`;
+            }
+            return `${String(mins).padStart(2, '0')}:${String(remSec).padStart(2, '0')}`;
+        }
+
+        function formatRecordValue(rec) {
+            if (rec.unit === 'time') return formatSecondsToTime(rec.numericValue);
+            return `${rec.numericValue} ${rec.unit}`;
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate) return '--/--/----';
+            const [y, m, d] = isoDate.split('-');
+            if (!y || !m || !d) return isoDate;
+            return `${d}/${m}/${y}`;
+        }
+
+        function isBetterRecord(newVal, oldBestVal, unit) {
+            if (unit === 'time') {
+                return newVal < oldBestVal;
+            }
+            return newVal > oldBestVal;
+        }
+
+        function calculateImprovementLabel(bestRec, prevRec) {
+            if (!prevRec) return '1º Registro';
+            if (bestRec.unit === 'time') {
+                const diff = prevRec.numericValue - bestRec.numericValue;
+                if (diff <= 0) return 'Recorde igualado';
+                return `-${diff}s mais rápido`;
+            } else {
+                const diff = bestRec.numericValue - prevRec.numericValue;
+                if (diff <= 0) return 'Recorde igualado';
+                const pct = ((diff / prevRec.numericValue) * 100).toFixed(1);
+                return `+${diff} ${bestRec.unit} (+${pct}%)`;
+            }
+        }
+
+        function getCategorySuggestions(catKey) {
+            const base = CATEGORIES[catKey]?.suggestions || [];
+            const custom = customExercises
+                .filter(item => item.category === catKey)
+                .map(item => item.name);
+            return Array.from(new Set([...base, ...custom]));
+        }
+
+        function getExerciseDescription(exerciseName) {
+            if (!exerciseName) return '';
+            const trimmed = exerciseName.trim();
+            if (GIRLS_WOD_DETAILS[trimmed]) return GIRLS_WOD_DETAILS[trimmed].desc;
+            if (HEROES_WOD_DETAILS[trimmed]) return HEROES_WOD_DETAILS[trimmed].desc;
+            if (BLACK_PANTHER_WOD_DETAILS[trimmed]) return BLACK_PANTHER_WOD_DETAILS[trimmed].desc;
+
+            const lower = trimmed.toLowerCase();
+            for (const [k, v] of Object.entries(GIRLS_WOD_DETAILS)) {
+                if (k.toLowerCase() === lower) return v.desc;
+            }
+            for (const [k, v] of Object.entries(HEROES_WOD_DETAILS)) {
+                if (k.toLowerCase() === lower) return v.desc;
+            }
+            for (const [k, v] of Object.entries(BLACK_PANTHER_WOD_DETAILS)) {
+                if (k.toLowerCase() === lower) return v.desc;
+            }
+            return '';
+        }
+
+        function getDefaultUnitForExercise(category, exerciseName) {
+            const trimmed = (exerciseName || '').trim();
+            const customFound = customExercises.find(
+                c => c.category === category && c.name.toLowerCase() === trimmed.toLowerCase()
+            );
+            if (customFound && customFound.defaultUnit) return customFound.defaultUnit;
+
+            if (GIRLS_WOD_DETAILS[trimmed]) return GIRLS_WOD_DETAILS[trimmed].unit;
+            if (HEROES_WOD_DETAILS[trimmed]) return HEROES_WOD_DETAILS[trimmed].unit;
+            if (BLACK_PANTHER_WOD_DETAILS[trimmed]) return BLACK_PANTHER_WOD_DETAILS[trimmed].unit;
+
+            if (category === 'GYMNASTIC') {
+                return GYMNASTIC_TIME_MOVEMENTS.has(trimmed) ? 'time' : 'reps';
+            }
+            if (category === 'ENDURECE') {
+                return trimmed === "Air Bike (Max Cal 1')" ? 'reps' : 'time';
+            }
+            return CATEGORIES[category]?.defaultUnit || 'kg';
+        }
+
+        // =========================================================================
+        // 4. AGRUPAMENTO DE RECORDES POR MOVIMENTO
+        // =========================================================================
+        function getGroupedMovements() {
+            const map = new Map();
+
+            records.forEach(rec => {
+                const key = rec.exercise.trim().toLowerCase();
+                if (!map.has(key)) {
+                    map.set(key, {
+                        exercise: rec.exercise.trim(),
+                        category: rec.category,
+                        unit: rec.unit,
+                        logs: []
+                    });
+                }
+                map.get(key).logs.push(rec);
+            });
+
+            const grouped = [];
+            map.forEach(group => {
+                group.logs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                let best = group.logs[0];
+                for (let i = 1; i < group.logs.length; i++) {
+                    if (isBetterRecord(group.logs[i].numericValue, best.numericValue, group.unit)) {
+                        best = group.logs[i];
+                    }
+                }
+
+                const otherLogs = group.logs.filter(l => l.id !== best.id);
+                let secondBest = null;
+                if (otherLogs.length > 0) {
+                    secondBest = otherLogs[0];
+                    for (let i = 1; i < otherLogs.length; i++) {
+                        if (isBetterRecord(otherLogs[i].numericValue, secondBest.numericValue, group.unit)) {
+                            secondBest = otherLogs[i];
+                        }
+                    }
+                }
+
+                const latestLog = group.logs[group.logs.length - 1];
+
+                grouped.push({
+                    ...group,
+                    best,
+                    secondBest,
+                    latestLog,
+                    improvementLabel: calculateImprovementLabel(best, secondBest)
+                });
+            });
+
+            grouped.sort((a, b) => new Date(b.latestLog.date) - new Date(a.latestLog.date));
+            return grouped;
+        }
+
+        // =========================================================================
+        // 5. RENDERIZAÇÃO DO DASHBOARD E DOS CARDS
+        // =========================================================================
+        function renderDashboardAndGrid() {
+            const grouped = getGroupedMovements();
+
+            document.getElementById('stat-total-movements').textContent = grouped.length;
+            document.getElementById('stat-total-logs').textContent = records.length;
+
+            if (records.length > 0) {
+                const sortedByRecent = [...records].sort((a, b) => {
+                    const dDiff = new Date(b.date) - new Date(a.date);
+                    return dDiff !== 0 ? dDiff : String(b.id).localeCompare(String(a.id));
+                });
+                const recent = sortedByRecent[0];
+                const recentGroup = grouped.find(g => g.exercise.toLowerCase() === recent.exercise.toLowerCase());
+                latestPrExerciseName = recent.exercise;
+
+                document.getElementById('recent-pr-name').textContent = recent.exercise;
+                document.getElementById('recent-pr-date').textContent = formatDateBR(recent.date);
+                document.getElementById('recent-pr-value').textContent = formatRecordValue(recent);
+                document.getElementById('recent-pr-sub').textContent = recent.notes ? `Nota: ${recent.notes}` : `${CATEGORIES[recent.category]?.label || recent.category} • Toque para ver evolução`;
+                document.getElementById('recent-pr-diff').textContent = recentGroup ? recentGroup.improvementLabel : 'Novo recorde';
+            } else {
+                latestPrExerciseName = null;
+                document.getElementById('recent-pr-name').textContent = 'Nenhum PR ainda';
+                document.getElementById('recent-pr-date').textContent = '--/--/----';
+                document.getElementById('recent-pr-value').textContent = '--';
+                document.getElementById('recent-pr-sub').textContent = 'Toque em "+ Registrar PR" para salvar sua primeira marca';
+                document.getElementById('recent-pr-diff').textContent = 'Comece agora';
+            }
+
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = grouped.filter(item => {
+                const matchCat = activeCategory === 'ALL' || item.category === activeCategory;
+                const desc = getExerciseDescription(item.exercise).toLowerCase();
+                const matchSearch = !q ||
+                    item.exercise.toLowerCase().includes(q) ||
+                    desc.includes(q) ||
+                    (item.best.notes && item.best.notes.toLowerCase().includes(q));
+                return matchCat && matchSearch;
+            });
+
+            const existingNames = new Set(grouped.map(g => g.exercise.toLowerCase()));
+            const catalogPending = [];
+
+            const categoriesToScan = activeCategory === 'ALL'
+                ? (q ? Object.keys(CATEGORIES) : [])
+                : (CATEGORIES[activeCategory] ? [activeCategory] : []);
+
+            categoriesToScan.forEach(catKey => {
+                getCategorySuggestions(catKey).forEach(exName => {
+                    const desc = getExerciseDescription(exName);
+                    if (
+                        !existingNames.has(exName.toLowerCase()) &&
+                        (!q || exName.toLowerCase().includes(q) || desc.toLowerCase().includes(q))
+                    ) {
+                        catalogPending.push({ exercise: exName, category: catKey, description: desc });
+                        existingNames.add(exName.toLowerCase());
+                    }
+                });
+            });
+
+            const grid = document.getElementById('records-grid');
+            const emptyState = document.getElementById('empty-state');
+            const totalItemsCount = filtered.length + catalogPending.length;
+
+            const sectionTitle = document.getElementById('grid-section-title');
+            if (activeCategory !== 'ALL' && CATEGORIES[activeCategory]) {
+                sectionTitle.textContent = `${CATEGORIES[activeCategory].label} (${filtered.length} com PR • ${catalogPending.length} no catálogo)`;
+            } else {
+                sectionTitle.textContent = 'Seus Recordes Pessoais';
+            }
+            document.getElementById('visible-count').textContent = `${totalItemsCount} ${totalItemsCount === 1 ? 'movimento' : 'movimentos'}`;
+
+            if (totalItemsCount === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const recordedCardsHtml = filtered.map(group => {
+                const catInfo = CATEGORIES[group.category] || { label: group.category, badgeClass: 'bg-zinc-700 text-zinc-200' };
+                const isNew = group.best.id === group.latestLog.id && group.logs.length > 1;
+                const wodDesc = getExerciseDescription(group.exercise);
+                const safeExerciseName = escapeHtml(group.exercise);
+                const safeExerciseArg = group.exercise.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                return `
+                    <article onclick="openDetailModal('${safeExerciseArg}')"
+                             class="group bg-cf-card hover:bg-cf-cardHover border border-cf-border hover:border-cf-pink/70 rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${catInfo.badgeClass}">
+                                    ${catInfo.label}
+                                </span>
+                                ${isNew
+                                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                         <i data-lucide="arrow-up-right" class="w-3 h-3"></i> Evoluiu
+                                       </span>`
+                                    : `<span class="text-[11px] font-medium text-cf-silver">${group.logs.length} ${group.logs.length === 1 ? 'registro' : 'registros'}</span>`
+                                }
+                            </div>
+
+                            <h3 class="font-display font-extrabold text-2xl uppercase tracking-wide text-white group-hover:text-cf-pink transition line-clamp-1">
+                                ${safeExerciseName}
+                            </h3>
+                            ${wodDesc ? `<p class="text-[11px] text-cf-silver/90 mt-1 line-clamp-3 whitespace-pre-line leading-relaxed">${escapeHtml(wodDesc)}</p>` : ''}
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-cf-border/80 flex items-end justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-cf-silver block">Melhor Marca</span>
+                                <span class="font-display font-extrabold text-3xl text-white leading-none mt-1 block">
+                                    ${formatRecordValue(group.best)}
+                                </span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[11px] font-semibold text-cf-pink block">${group.improvementLabel}</span>
+                                <span class="text-[11px] text-cf-silver">${formatDateBR(group.best.date)}</span>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            const catalogCardsHtml = catalogPending.map(item => {
+                const catInfo = CATEGORIES[item.category] || { label: item.category, badgeClass: 'bg-zinc-700 text-zinc-200' };
+                const safeExerciseName = escapeHtml(item.exercise);
+                const safeExerciseArg = item.exercise.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const defaultUnit = getDefaultUnitForExercise(item.category, item.exercise);
+
+                return `
+                    <article onclick="openAddModal('${safeExerciseArg}', '${item.category}', '${defaultUnit}')"
+                             class="group bg-cf-card/55 hover:bg-cf-cardHover border border-dashed border-cf-border hover:border-cf-pink/70 rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${catInfo.badgeClass}">
+                                    ${catInfo.label}
+                                </span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cf-bg text-cf-silver border border-cf-border">
+                                    Sem PR
+                                </span>
+                            </div>
+
+                            <h3 class="font-display font-extrabold text-2xl uppercase tracking-wide text-cf-metallic group-hover:text-cf-pink transition line-clamp-1">
+                                ${safeExerciseName}
+                            </h3>
+                            ${item.description ? `<p class="text-[11px] text-cf-silver/85 mt-1 line-clamp-3 whitespace-pre-line leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-cf-border/60 flex items-center justify-between">
+                            <span class="text-xs font-medium text-cf-silver">Toque para registrar</span>
+                            <span class="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-cf-pink group-hover:translate-x-0.5 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 1º PR
+                            </span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            grid.innerHTML = recordedCardsHtml + catalogCardsHtml;
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        // =========================================================================
+        // 6. FILTROS DE CATEGORIA E BUSCA
+        // =========================================================================
+        function setCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.classList.add('bg-[#29E1CB]', 'text-[#0D0D0F]', 'shadow-md', 'shadow-[#29E1CB]/25');
+                    btn.classList.remove('bg-cf-card', 'text-cf-silver', 'border', 'border-cf-border', 'hover:text-white');
+                } else {
+                    btn.classList.remove('bg-[#29E1CB]', 'text-[#0D0D0F]', 'shadow-md', 'shadow-[#29E1CB]/25');
+                    btn.classList.add('bg-cf-card', 'text-cf-silver', 'border', 'border-cf-border', 'hover:text-white');
+                }
+            });
+            renderDashboardAndGrid();
+        }
+
+        const searchInputEl = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+
+        if (searchInputEl) {
+            searchInputEl.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (clearSearchBtn) {
+                    clearSearchBtn.classList.toggle('hidden', !searchQuery);
+                }
+                renderDashboardAndGrid();
+            });
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            if (searchInputEl) searchInputEl.value = '';
+            if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
+            renderDashboardAndGrid();
+        }
+
+        // =========================================================================
+        // 7. MODAL DE ADICIONAR / ATUALIZAR PR
+        // =========================================================================
+        function openAddModal(prefillExercise = '', prefillCategory = '', prefillUnit = '') {
+            const modal = document.getElementById('add-modal');
+            const form = document.getElementById('pr-form');
+            form.reset();
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-date').value = today;
+
+            const targetCategory = prefillCategory || (activeCategory !== 'ALL' ? activeCategory : 'BARBELL');
+            document.getElementById('input-category').value = targetCategory;
+            updateExerciseSuggestions();
+
+            if (prefillExercise) {
+                document.getElementById('input-exercise').value = prefillExercise;
+                document.getElementById('add-modal-title').textContent = `Novo PR: ${prefillExercise}`;
+            } else {
+                document.getElementById('add-modal-title').textContent = 'Registrar Novo PR';
+            }
+
+            if (prefillUnit) {
+                document.getElementById('input-unit').value = prefillUnit;
+            } else if (prefillExercise) {
+                document.getElementById('input-unit').value = getDefaultUnitForExercise(targetCategory, prefillExercise);
+            } else {
+                document.getElementById('input-unit').value = CATEGORIES[targetCategory]?.defaultUnit || 'kg';
+            }
+
+            toggleValuePlaceholder();
+            updateWodDescriptionPreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function onExerciseInputChange() {
+            const cat = document.getElementById('input-category').value;
+            const val = document.getElementById('input-exercise').value.trim();
+            if (val) {
+                const recommendedUnit = getDefaultUnitForExercise(cat, val);
+                if (
+                    GIRLS_WOD_DETAILS[val] ||
+                    HEROES_WOD_DETAILS[val] ||
+                    BLACK_PANTHER_WOD_DETAILS[val] ||
+                    cat === 'GYMNASTIC' ||
+                    cat === 'ENDURECE'
+                ) {
+                    document.getElementById('input-unit').value = recommendedUnit;
+                    toggleValuePlaceholder();
+                }
+            }
+            updateWodDescriptionPreview();
+            renderQuickChips();
+        }
+
+        function updateWodDescriptionPreview() {
+            const val = document.getElementById('input-exercise').value.trim();
+            const box = document.getElementById('wod-description-preview');
+            const txt = document.getElementById('wod-description-preview-text');
+            const desc = getExerciseDescription(val);
+            if (desc) {
+                txt.textContent = desc;
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function updateExerciseSuggestions() {
+            const cat = document.getElementById('input-category').value;
+            const info = CATEGORIES[cat];
+            const datalist = document.getElementById('exercise-suggestions');
+
+            const allSuggestions = getCategorySuggestions(cat);
+            datalist.innerHTML = allSuggestions.map(s => `<option value="${escapeHtml(s)}">`).join('');
+
+            const currentExercise = document.getElementById('input-exercise').value.trim();
+            document.getElementById('input-unit').value = currentExercise
+                ? getDefaultUnitForExercise(cat, currentExercise)
+                : (info?.defaultUnit || 'kg');
+            toggleValuePlaceholder();
+            updateWodDescriptionPreview();
+            renderQuickChips();
+        }
+
+        function renderQuickChips() {
+            const cat = document.getElementById('input-category').value;
+            const filterTxt = document.getElementById('input-exercise').value.trim().toLowerCase();
+            const chips = document.getElementById('quick-chips');
+            const allSuggestions = getCategorySuggestions(cat);
+
+            const visibleChips = filterTxt
+                ? allSuggestions.filter(s => s.toLowerCase().includes(filterTxt))
+                : allSuggestions;
+
+            chips.innerHTML = visibleChips.map(s => {
+                const safeArg = s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `
+                    <button type="button" onclick="selectQuickExercise('${safeArg}')"
+                            class="px-2.5 py-1 rounded-lg bg-cf-bg hover:bg-[#29E1CB]/20 border border-cf-border hover:border-[#29E1CB] text-[11px] font-medium text-cf-silver hover:text-white transition">
+                        ${escapeHtml(s)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectQuickExercise(name) {
+            const cat = document.getElementById('input-category').value;
+            document.getElementById('input-exercise').value = name;
+            document.getElementById('input-unit').value = getDefaultUnitForExercise(cat, name);
+            toggleValuePlaceholder();
+            updateWodDescriptionPreview();
+            renderQuickChips();
+        }
+
+        function toggleValuePlaceholder() {
+            const unit = document.getElementById('input-unit').value;
+            const valInput = document.getElementById('input-value');
+            const label = document.getElementById('value-label');
+
+            if (unit === 'time') {
+                label.textContent = 'Tempo (mm:ss)';
+                valInput.placeholder = 'Ex: 03:45';
+            } else if (unit === 'reps') {
+                label.textContent = 'Repetições / Rounds';
+                valInput.placeholder = 'Ex: 25';
+            } else {
+                label.textContent = `Carga (${unit})`;
+                valInput.placeholder = unit === 'kg' ? 'Ex: 105' : 'Ex: 225';
+            }
+        }
+
+        function appendNote(tag) {
+            const textarea = document.getElementById('input-notes');
+            const current = textarea.value.trim();
+            if (!current) {
+                textarea.value = tag;
+            } else if (!current.includes(tag)) {
+                textarea.value = `${current} • ${tag}`;
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const category = document.getElementById('input-category').value;
+            const exerciseRaw = document.getElementById('input-exercise').value.trim();
+            const valueRaw = document.getElementById('input-value').value.trim().replace(',', '.');
+            const unit = document.getElementById('input-unit').value;
+            const date = document.getElementById('input-date').value;
+            const notes = document.getElementById('input-notes').value.trim();
+
+            if (!exerciseRaw || !valueRaw || !date) return;
+
+            let numericValue;
+            if (unit === 'time') {
+                numericValue = parseTimeToSeconds(valueRaw);
+                if (isNaN(numericValue) || numericValue <= 0) {
+                    showToast('Formato de tempo inválido. Use mm:ss (ex: 04:20).', 'error');
+                    return;
+                }
+            } else {
+                numericValue = parseFloat(valueRaw);
+                if (isNaN(numericValue) || numericValue <= 0) {
+                    showToast('Informe um valor numérico válido maior que zero.', 'error');
+                    return;
+                }
+            }
+
+            const existingSame = records.filter(r => r.exercise.toLowerCase() === exerciseRaw.toLowerCase());
+            let isNewRecord = false;
+            if (existingSame.length === 0) {
+                isNewRecord = true;
+            } else {
+                let currentBest = existingSame[0].numericValue;
+                existingSame.forEach(r => {
+                    if (isBetterRecord(r.numericValue, currentBest, unit)) {
+                        currentBest = r.numericValue;
+                    }
+                });
+                isNewRecord = isBetterRecord(numericValue, currentBest, unit);
+            }
+
+            const newEntry = {
+                id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                exercise: exerciseRaw,
+                category,
+                numericValue,
+                unit,
+                date,
+                notes
+            };
+
+            records.push(newEntry);
+            persistRecordItem(newEntry);
+            closeAddModal();
+            renderDashboardAndGrid();
+
+            if (isNewRecord) {
+                showToast(`NOVO PR! ${exerciseRaw}: ${formatRecordValue(newEntry)}`, 'pr');
+            } else {
+                showToast(`Marca registrada em ${exerciseRaw}!`, 'info');
+            }
+        }
+
+        // =========================================================================
+        // 8. MODAL DE DETALHES, GRÁFICO SVG E CALCULADORA DE 1RM
+        // =========================================================================
+        function openRecentPrDetail() {
+            if (latestPrExerciseName) {
+                openDetailModal(latestPrExerciseName);
+            } else {
+                openAddModal();
+            }
+        }
+
+        function openDetailModal(exerciseName) {
+            const grouped = getGroupedMovements();
+            const group = grouped.find(g => g.exercise.toLowerCase() === exerciseName.toLowerCase());
+            if (!group) return;
+
+            const catInfo = CATEGORIES[group.category] || { label: group.category };
+            document.getElementById('detail-category-badge').textContent = catInfo.label;
+            document.getElementById('detail-title').textContent = group.exercise;
+            document.getElementById('detail-best-value').textContent = formatRecordValue(group.best);
+            document.getElementById('detail-best-date').textContent = `Conquistado em ${formatDateBR(group.best.date)}`;
+            document.getElementById('detail-best-notes').textContent = group.best.notes || 'Sem observações';
+
+            const wodDesc = getExerciseDescription(group.exercise);
+            const wodDescBox = document.getElementById('detail-wod-description-box');
+            const wodDescText = document.getElementById('detail-wod-description-text');
+            if (wodDesc) {
+                wodDescText.textContent = wodDesc;
+                wodDescBox.classList.remove('hidden');
+            } else {
+                wodDescBox.classList.add('hidden');
+            }
+
+            const newPrBtn = document.getElementById('detail-new-pr-btn');
+            newPrBtn.onclick = () => {
+                closeDetailModal();
+                openAddModal(group.exercise, group.category, group.unit);
+            };
+
+            renderProgressSVG(group);
+
+            const pctSection = document.getElementById('detail-percentages-section');
+            const pctGrid = document.getElementById('detail-percentages-grid');
+            if (group.unit === 'kg' || group.unit === 'lb') {
+                pctSection.classList.remove('hidden');
+                const percents = [50, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110];
+                pctGrid.innerHTML = percents.map(p => {
+                    const rawWeight = (group.best.numericValue * p) / 100;
+                    const rounded = Math.round(rawWeight * 2) / 2;
+                    const isPR = p === 100;
+                    return `
+                        <div class="rounded-xl p-2.5 text-center border ${isPR ? 'bg-[#29E1CB]/20 border-[#29E1CB]' : 'bg-cf-bg border-cf-border'}">
+                            <span class="text-[10px] font-bold block ${isPR ? 'text-cf-pink' : 'text-cf-silver'}">${p}%</span>
+                            <span class="font-display font-extrabold text-base text-white">${rounded} ${group.unit}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                pctSection.classList.add('hidden');
+            }
+
+            const historyList = document.getElementById('detail-history-list');
+            const descLogs = [...group.logs].reverse();
+            historyList.innerHTML = descLogs.map(log => {
+                const isBest = log.id === group.best.id;
+                return `
+                    <div class="bg-cf-bg border ${isBest ? 'border-cf-pink/50' : 'border-cf-border'} rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-display font-extrabold text-xl text-white">${formatRecordValue(log)}</span>
+                                ${isBest ? '<span class="px-2 py-0.5 rounded bg-[#29E1CB] text-[#0D0D0F] text-[9px] font-extrabold uppercase">PR ATUAL</span>' : ''}
+                            </div>
+                            <p class="text-xs text-cf-silver truncate">
+                                ${formatDateBR(log.date)} ${log.notes ? `• ${escapeHtml(log.notes)}` : ''}
+                            </p>
+                        </div>
+                        <button onclick="deleteLog('${log.id}', '${group.exercise.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" title="Excluir este registro" class="p-2 rounded-lg text-cf-silver hover:text-red-400 hover:bg-red-950/30 transition shrink-0">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function deleteLog(id, exerciseName) {
+            records = records.filter(r => String(r.id) !== String(id));
+            removeRecordItem(id);
+            renderDashboardAndGrid();
+
+            const remaining = records.filter(r => r.exercise.toLowerCase() === exerciseName.toLowerCase());
+            if (remaining.length === 0) {
+                closeDetailModal();
+                showToast('Movimento removido do histórico.', 'info');
+            } else {
+                openDetailModal(exerciseName);
+                showToast('Registro excluído.', 'info');
+            }
+        }
+
+        function renderProgressSVG(group) {
+            const container = document.getElementById('detail-chart-container');
+            const logs = group.logs;
+
+            if (logs.length < 2) {
+                container.innerHTML = `
+                    <div class="text-center space-y-1">
+                        <p class="text-xs font-semibold text-cf-silver">Adicione pelo menos 2 registros deste movimento para visualizar o gráfico de evolução.</p>
+                        <span class="text-[11px] text-cf-pink font-bold">Marca atual: ${formatRecordValue(logs[0])}</span>
+                    </div>
+                `;
+                return;
+            }
+
+            const width = 520;
+            const height = 140;
+            const padX = 36;
+            const padY = 24;
+
+            const values = logs.map(l => l.numericValue);
+            const minVal = Math.min(...values);
+            const maxVal = Math.max(...values);
+            const range = maxVal - minVal || 1;
+
+            const points = logs.map((log, idx) => {
+                const x = padX + (idx / (logs.length - 1)) * (width - padX * 2);
+                const normalized = (log.numericValue - minVal) / range;
+                const y = (height - padY) - normalized * (height - padY * 2);
+                return { x, y, label: formatRecordValue(log), date: formatDateBR(log.date) };
+            });
+
+            const polylinePoints = points.map(p => `${p.x},${p.y}`).join(' ');
+            const areaPoints = `${points[0].x},${height - padY} ${polylinePoints} ${points[points.length - 1].x},${height - padY}`;
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+                    <defs>
+                        <linearGradient id="pinkAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#29E1CB" stop-opacity="0.35" />
+                            <stop offset="100%" stop-color="#29E1CB" stop-opacity="0.0" />
+                        </linearGradient>
+                    </defs>
+                    <line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" stroke="#27272F" stroke-dasharray="4" />
+                    <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="#27272F" />
+                    <polygon points="${areaPoints}" fill="url(#pinkAreaGrad)" />
+                    <polyline fill="none" stroke="#29E1CB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />
+                    ${points.map((p, i) => `
+                        <g>
+                            <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5.5 : 4}" fill="#0D0D0F" stroke="#29E1CB" stroke-width="2.5" />
+                            <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" fill="#F4F4F5" font-size="11" font-weight="700" font-family="Barlow Condensed, sans-serif">${p.label}</text>
+                            <text x="${p.x}" y="${height - 4}" text-anchor="middle" fill="#A1A1AA" font-size="9">${p.date.slice(0, 5)}</text>
+                        </g>
+                    `).join('')}
+                </svg>
+            `;
+        }
+
+        // =========================================================================
+        // 9. CALCULADORA AVULSA, BACKUP JSON E TOASTS
+        // =========================================================================
+        function openCalcModal() {
+            const modal = document.getElementById('calc-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderStandaloneCalc();
+        }
+
+        function closeCalcModal() {
+            const modal = document.getElementById('calc-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderStandaloneCalc() {
+            const base = parseFloat(document.getElementById('calc-base-input').value) || 0;
+            const percents = [50, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110];
+            const grid = document.getElementById('standalone-calc-grid');
+            grid.innerHTML = percents.map(p => {
+                const val = Math.round(((base * p) / 100) * 2) / 2;
+                return `
+                    <div class="bg-cf-bg border ${p === 100 ? 'border-cf-pink' : 'border-cf-border'} rounded-xl p-3 text-center">
+                        <span class="text-xs font-bold ${p === 100 ? 'text-cf-pink' : 'text-cf-silver'} block">${p}%</span>
+                        <span class="font-display font-extrabold text-xl text-white">${val}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            const codeDisplay = document.getElementById('sync-code-display');
+            if (codeDisplay && activeSyncProfileId) {
+                codeDisplay.value = activeSyncProfileId;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                records,
+                customExercises
+            };
+            const dataStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `box-pr-backup-${dateTag}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup exportado com sucesso!', 'info');
+        }
+
+        async function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    const rawList = Array.isArray(imported) ? imported : (Array.isArray(imported.records) ? imported.records : null);
+                    if (!rawList) throw new Error('Formato inválido');
+
+                    records = rawList.map(item => ({
+                        ...item,
+                        category: normalizeCategory(item.category)
+                    }));
+                    saveRecords(records);
+
+                    if (Array.isArray(imported.customExercises)) {
+                        customExercises = imported.customExercises.map(item => ({
+                            ...item,
+                            category: normalizeCategory(item.category)
+                        }));
+                        saveCustomExercises(customExercises);
+                    }
+
+                    if (isCloudMode) {
+                        for (const rec of records) {
+                            await persistRecordItem(rec);
+                        }
+                        for (const ex of customExercises) {
+                            await persistCustomExerciseItem(ex);
+                        }
+                    }
+
+                    renderDashboardAndGrid();
+                    closeSettingsModal();
+                    showToast(`${records.length} registros restaurados!`, 'pr');
+                } catch (err) {
+                    showToast('Arquivo JSON inválido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        async function clearAllRecords() {
+            const previousRecords = [...records];
+            records = [];
+            saveRecords(records);
+
+            if (isCloudMode) {
+                for (const rec of previousRecords) {
+                    await removeRecordItem(rec.id);
+                }
+            }
+
+            renderDashboardAndGrid();
+            closeSettingsModal();
+            showToast('Todos os recordes e tempos foram limpos.', 'info');
+        }
+
+        // =========================================================================
+        // 9.5. MODAL DE CADASTRAR NOVO EXERCÍCIO PERSONALIZADO
+        // =========================================================================
+        function openNewExerciseModal(prefillCategory = '', prefillName = '') {
+            const modal = document.getElementById('new-exercise-modal');
+            const form = document.getElementById('new-exercise-form');
+            form.reset();
+
+            const targetCat = prefillCategory || (activeCategory !== 'ALL' ? activeCategory : 'BARBELL');
+            document.getElementById('new-ex-category').value = targetCat;
+            if (prefillName) {
+                document.getElementById('new-ex-name').value = prefillName.trim();
+            }
+            document.getElementById('new-ex-open-pr').checked = true;
+            syncNewExerciseDefaultUnit();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            setTimeout(() => document.getElementById('new-ex-name').focus(), 60);
+        }
+
+        function closeNewExerciseModal() {
+            const modal = document.getElementById('new-exercise-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function syncNewExerciseDefaultUnit() {
+            const cat = document.getElementById('new-ex-category').value;
+            document.getElementById('new-ex-unit').value = CATEGORIES[cat]?.defaultUnit || 'kg';
+        }
+
+        function handleNewExerciseSubmit(e) {
+            e.preventDefault();
+            const category = document.getElementById('new-ex-category').value;
+            const nameRaw = document.getElementById('new-ex-name').value.trim();
+            const defaultUnit = document.getElementById('new-ex-unit').value;
+            const shouldOpenPr = document.getElementById('new-ex-open-pr').checked;
+
+            if (!nameRaw) return;
+
+            const allInCat = getCategorySuggestions(category);
+            const alreadyExists = allInCat.some(item => item.toLowerCase() === nameRaw.toLowerCase());
+
+            if (!alreadyExists) {
+                const newExItem = {
+                    id: `${category}_${nameRaw.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now()}`,
+                    name: nameRaw,
+                    category,
+                    defaultUnit
+                };
+                customExercises.push(newExItem);
+                persistCustomExerciseItem(newExItem);
+            }
+
+            closeNewExerciseModal();
+
+            if (activeCategory !== 'ALL' && activeCategory !== category) {
+                setCategory(category);
+            } else {
+                renderDashboardAndGrid();
+            }
+
+            const addModal = document.getElementById('add-modal');
+            if (!addModal.classList.contains('hidden')) {
+                document.getElementById('input-category').value = category;
+                updateExerciseSuggestions();
+                selectQuickExercise(nameRaw);
+                document.getElementById('input-unit').value = defaultUnit;
+                toggleValuePlaceholder();
+                showToast(`Exercício "${nameRaw}" adicionado!`, 'pr');
+                return;
+            }
+
+            showToast(
+                alreadyExists
+                    ? `"${nameRaw}" já existe em ${CATEGORIES[category]?.label || category}.`
+                    : `Exercício "${nameRaw}" cadastrado!`,
+                'pr'
+            );
+
+            if (shouldOpenPr) {
+                openAddModal(nameRaw, category, defaultUnit);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                pr: 'bg-[#29E1CB] text-[#0D0D0F] border-[#58ECE0] shadow-lg shadow-[#29E1CB]/30',
+                error: 'bg-red-600 text-white border-red-400',
+                info: 'bg-cf-card text-white border-cf-border'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i data-lucide="${type === 'pr' ? 'trophy' : 'check-circle'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 10. EXPOSIÇÃO GLOBAL & INICIALIZAÇÃO
+        // =========================================================================
+        window.setCategory = setCategory;
+        window.clearSearch = clearSearch;
+        window.openAddModal = openAddModal;
+        window.closeAddModal = closeAddModal;
+        window.handleFormSubmit = handleFormSubmit;
+        window.updateExerciseSuggestions = updateExerciseSuggestions;
+        window.onExerciseInputChange = onExerciseInputChange;
+        window.toggleValuePlaceholder = toggleValuePlaceholder;
+        window.appendNote = appendNote;
+        window.openDetailModal = openDetailModal;
+        window.closeDetailModal = closeDetailModal;
+        window.openRecentPrDetail = openRecentPrDetail;
+        window.deleteLog = deleteLog;
+        window.openCalcModal = openCalcModal;
+        window.closeCalcModal = closeCalcModal;
+        window.renderStandaloneCalc = renderStandaloneCalc;
+        window.openSettingsModal = openSettingsModal;
+        window.closeSettingsModal = closeSettingsModal;
+        window.copySyncCode = copySyncCode;
+        window.connectSyncCode = connectSyncCode;
+        window.toggleFirebaseConfigBox = toggleFirebaseConfigBox;
+        window.saveCustomFirebaseConfig = saveCustomFirebaseConfig;
+        window.clearCustomFirebaseConfig = clearCustomFirebaseConfig;
+        window.exportBackupJSON = exportBackupJSON;
+        window.importBackupJSON = importBackupJSON;
+        window.clearAllRecords = clearAllRecords;
+        window.openNewExerciseModal = openNewExerciseModal;
+        window.closeNewExerciseModal = closeNewExerciseModal;
+        window.syncNewExerciseDefaultUnit = syncNewExerciseDefaultUnit;
+        window.handleNewExerciseSubmit = handleNewExerciseSubmit;
+
+        function initApp() {
+            setCategory('ALL');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            initCloudSync();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
